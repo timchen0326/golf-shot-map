@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Golf Shot Map</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⛳</text></svg>">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <a href="#/" class="brand">⛳ Golf Shot Map</a>
+    <span id="crumb" class="crumb"></span>
+  </header>
+
+  <!-- Round list -->
+  <main id="list-view" class="list-view" hidden>
+    <div class="list-head">
+      <h1>Rounds</h1>
+      <input id="search" type="search" placeholder="Filter by course or date" autocomplete="off">
+    </div>
+    <div id="rounds" class="rounds"></div>
+  </main>
+
+  <!-- One round -->
+  <main id="round-view" class="round-view" hidden>
+    <aside class="panel">
+      <div id="round-title" class="round-title"></div>
+      <div id="scorecard" class="scorecard"></div>
+      <div id="hole-info" class="hole-info"></div>
+      <ol id="shot-list" class="shot-list"></ol>
+      <div id="legend" class="legend"></div>
+    </aside>
+    <div id="map" class="map"></div>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

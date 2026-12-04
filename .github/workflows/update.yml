@@ -1,0 +1,87 @@
+name: Fetch rounds and deploy
+
+on:
+  schedule:
+    - cron: "17 7 * * *"          # daily, ~11pm Pacific
+  workflow_dispatch:              # Actions tab > Run workflow
+    inputs:
+      full:
+        description: "Re-download every round (not just new ones)"
+        type: boolean
+        default: false
+  push:
+    branches: [main]              # redeploy when the site code changes
+
+permissions:
+  contents: write                 # commit new round data
+  pages: write
+  id-token: write
+
+concurrency:
+  group: golf-shot-map
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r fetch/requirements.txt
+
+      - name: Self-test (offline)
+        working-directory: fetch
+        run: python -m unittest -q
+
+      - name: Pull rounds from Garmin
+        working-directory: fetch
+        env:
+          GARMIN_TOKENS: ${{ secrets.GARMIN_TOKENS }}
+          FULL: ${{ inputs.full && '1' || '' }}
+          REFETCH_DAYS: ${{ vars.REFETCH_DAYS }}
+        run: python fetch_rounds.py
+
+      - name: Commit new data
+        run: |
+          git add data
+          if git diff --cached --quiet; then
+            echo "No new rounds."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Update golf rounds"
+            git push
+          fi
+
+  deploy:
+    needs: fetch
+    if: always() && (needs.fetch.result == 'success' || needs.fetch.result == 'skipped')
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main               # includes the data commit from the fetch job
+
+      - name: Assemble site
+        run: |
+          mkdir _site
+          cp index.html app.js style.css _site/
+          mkdir -p data/rounds && [ -f data/rounds.json ] || echo "[]" > data/rounds.json
+          cp -r data _site/
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
