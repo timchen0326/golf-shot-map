@@ -90,7 +90,7 @@ jobs:
       - name: Assemble site
         run: |
           mkdir _site
-          cp index.html app.js style.css _site/
+          cp *.html *.js *.css _site/
           mkdir -p data/rounds && [ -f data/rounds.json ] || echo "[]" > data/rounds.json
           cp -r data _site/
 
