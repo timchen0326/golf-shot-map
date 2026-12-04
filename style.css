@@ -51,7 +51,7 @@ a { color: inherit; }
 /* ---------- round view ---------- */
 .round-view { display: grid; grid-template-columns: 360px 1fr; height: calc(100vh - 52px); }
 .panel { overflow-y: auto; border-right: 1px solid var(--line); background: var(--panel); padding: 16px; }
-.map { height: 100%; background: #111; }
+.map { height: 100%; background: #1f2f22; }  /* dark green, so loading tiles blend in */
 
 .round-title h2 { margin: 0 0 2px; font-size: 18px; }
 .round-title div { color: var(--muted); font-size: 13px; }

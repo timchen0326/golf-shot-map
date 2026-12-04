@@ -101,15 +101,89 @@
   $("search").addEventListener("input", () => roundsIndex && renderList());
 
   // ---------- map ----------
+  const TILE_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+  const NATIVE_MAX = 19;
   let map, layer;
   function ensureMap() {
     if (map) return;
-    map = L.map("map", { zoomControl: true, maxZoom: 21 });
-    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
-      maxNativeZoom: 19, maxZoom: 21,
+    map = L.map("map", {
+      zoomControl: true, maxZoom: 21,
+      // Fractional zoom: the wheel/pinch scales the tiles already on screen and
+      // only swaps imagery when it crosses a whole zoom level.
+      zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 90,
+    });
+    L.tileLayer(TILE_URL, {
+      maxNativeZoom: NATIVE_MAX, maxZoom: 21,
+      keepBuffer: 6,              // keep more off-screen tiles when panning
+      updateWhenZooming: false,   // don't fetch every in-between level mid-pinch
       attribution: "Imagery © Esri, Maxar, Earthstar Geographics",
     }).addTo(map);
     layer = L.layerGroup().addTo(map);
+    map.on("moveend", () => warmTiles());
+  }
+
+  // ---------- tile prefetch ----------
+  // Download the imagery around a hole for the zoom levels you're likely to
+  // use, so zooming in/out and switching holes shows tiles straight from the
+  // browser cache instead of blank squares.
+  const fetched = new Set();
+  const queue = [];
+  let inflight = 0;
+  function tileUrl(z, x, y) {
+    return TILE_URL.replace("{z}", z).replace("{x}", x).replace("{y}", y);
+  }
+  function pump() {
+    while (inflight < 6 && queue.length) {
+      const url = queue.shift();
+      inflight++;
+      const img = new Image();
+      img.onload = img.onerror = () => { inflight--; pump(); };
+      img.src = url;
+    }
+  }
+  function prefetch(bounds, zMin, zMax, { front = false } = {}) {
+    if (!bounds || !bounds.isValid()) return;
+    const urls = [];
+    for (let z = Math.max(1, zMin); z <= Math.min(NATIVE_MAX, zMax); z++) {
+      const nw = map.project(bounds.getNorthWest(), z).divideBy(256).floor();
+      const se = map.project(bounds.getSouthEast(), z).divideBy(256).floor();
+      if ((se.x - nw.x + 1) * (se.y - nw.y + 1) > 400) continue; // too big an area
+      for (let x = nw.x; x <= se.x; x++)
+        for (let y = nw.y; y <= se.y; y++) {
+          const u = tileUrl(z, x, y);
+          if (!fetched.has(u)) { fetched.add(u); urls.push(u); }
+        }
+    }
+    if (front) queue.unshift(...urls); else queue.push(...urls);
+    pump();
+  }
+  // Current view first (one level out and two in), then the given holes at
+  // the zoom they'll open at.
+  function warmTiles(holeBounds = []) {
+    const z = Math.round(map.getZoom());
+    const view = map.getBounds();
+    const c = view.getCenter();
+    // Zooming out k levels shows 2^k times the area, so widen the box to match.
+    const around = (scale) => {
+      const dy = (view.getNorth() - view.getSouth()) * scale / 2;
+      const dx = (view.getEast() - view.getWest()) * scale / 2;
+      return L.latLngBounds([c.lat - dy, c.lng - dx], [c.lat + dy, c.lng + dx]);
+    };
+    prefetch(around(1.4), z, z, { front: true });
+    for (let k = 1; k <= 3; k++) prefetch(around(Math.pow(2, k) * 1.2), z - k, z - k);
+    prefetch(around(1), z + 1, z + 1);
+    prefetch(around(0.5), z + 2, z + 2);   // zooming in usually targets the middle
+    holeBounds.forEach((b) => {
+      if (!b || !b.isValid()) return;
+      const hz = Math.min(NATIVE_MAX, Math.round(map.getBoundsZoom(b.pad(0.15))));
+      prefetch(b.pad(0.4), hz - 1, hz + 2);
+    });
+  }
+  function holeBounds(h) {
+    const pts = [];
+    h.shots.forEach((s) => { s.start && pts.push(ll(s.start)); s.end && pts.push(ll(s.end)); });
+    if (h.pin) pts.push(ll(h.pin));
+    return pts.length ? L.latLngBounds(pts) : null;
   }
   const ll = (p) => [p.lat, p.lon];
 
@@ -270,6 +344,13 @@
         line.openTooltip(line.getCenter());
       });
     });
+
+    // Prefetch imagery: this hole's zoom levels first, then the holes next to
+    // it, then the rest of the round, so changing holes is instant too.
+    const cur = holes.findIndex((x) => x.number === sel);
+    const order = cur < 0 ? holes
+      : [holes[cur], holes[cur + 1], holes[cur - 1], ...holes.slice(cur + 2), ...holes.slice(0, Math.max(0, cur - 1))];
+    setTimeout(() => warmTiles(order.filter(Boolean).map(holeBounds)), 350);
 
     // legend: only clubs used here
     $("legend").innerHTML = [...CLUB_GROUPS, UNKNOWN].filter((g) => used.has(g.key))
