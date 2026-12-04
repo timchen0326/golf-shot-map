@@ -8,6 +8,12 @@ Every golf round I play on my Garmin, hole by hole, with every shot drawn on a s
   elevation ([AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), exaggerated on flat
   courses) with Esri satellite imagery on top, plus your shots from that round as glowing arcs.
   Stats along the top. Filter by course or date.
+- **Clubs:** a bag-gapping chart (median, middle half and typical range per club, with notes on
+  overlapping clubs and big gaps), then a page per club: distance histogram, misses relative to
+  the pin with greens-hit % and average proximity, fairway left/hit/right for tee clubs, where the
+  ball finished, distance trend by round, and a table of every shot linking back to the map.
+  Distance stats use full swings only (no chips, recoveries, bunker shots or partials under 40% of
+  the club's median).
 - **Round view:** an 18-hole scorecard (birdies in red, bogeys in blue). Pick a hole to see each shot
   as a numbered line from where you hit it to where it landed, colored by club, with the pin.
   Hover or click a shot in the list to highlight it. Use ← → to change holes.

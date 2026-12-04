@@ -15,6 +15,7 @@
   <div class="bg-grid" aria-hidden="true"></div>
   <header class="top">
     <a href="#/" class="brand"><span class="brand-mark">◢◤</span> GOLF<span class="slash">//</span>SHOT MAP</a>
+    <nav class="tabs"><a href="#/" data-tab="rounds">Rounds</a><a href="#/clubs" data-tab="clubs">Clubs</a></nav>
     <span id="crumb" class="crumb"></span>
     <span id="sys" class="sys"></span>
   </header>
@@ -29,6 +30,9 @@
     <div id="rounds" class="rounds"></div>
   </main>
 
+  <!-- Clubs -->
+  <main id="clubs-view" class="clubs-view" hidden></main>
+
   <!-- One round -->
   <main id="round-view" class="round-view" hidden>
     <aside class="panel">
@@ -42,6 +46,7 @@
   </main>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="clubs.js"></script>
   <script src="app.js"></script>
   <script type="module" src="hole3d.js"></script>
 </body>

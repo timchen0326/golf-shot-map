@@ -60,6 +60,7 @@
   // ---------- list view ----------
   async function showList() {
     $("round-view").hidden = true;
+    $("clubs-view").hidden = true;
     $("list-view").hidden = false;
     $("crumb").textContent = "";
     document.title = "Golf Shot Map";
@@ -280,6 +281,7 @@
   // ---------- round view ----------
   async function showRound(id, holeArg) {
     $("list-view").hidden = true;
+    $("clubs-view").hidden = true;
     $("round-view").hidden = false;
     ensureMap();
     setTimeout(() => map.invalidateSize(), 0);
@@ -414,9 +416,23 @@
   // ---------- router ----------
   function route() {
     const m = location.hash.match(/^#\/r\/([^/]+)(?:\/(\w+))?/);
+    const c = location.hash.match(/^#\/clubs(?:\/(.+))?/);
     keyStep = null;
-    if (m) showRound(decodeURIComponent(m[1]), m[2]);
+    $("clubs-view").hidden = !c;
+    document.querySelectorAll(".tabs a").forEach((a) =>
+      a.classList.toggle("active", a.dataset.tab === (c ? "clubs" : m ? "" : "rounds")));
+    if (c) showClubs(c[1] ? decodeURIComponent(c[1]) : null);
+    else if (m) showRound(decodeURIComponent(m[1]), m[2]);
     else showList();
+    window.scrollTo(0, 0);
+  }
+
+  function showClubs(club) {
+    $("list-view").hidden = true;
+    $("round-view").hidden = true;
+    $("crumb").textContent = club ? `/ Clubs · ${club}` : "/ Clubs";
+    document.title = `${club ? club + " · " : ""}Clubs · Golf Shot Map`;
+    window.Clubs.render(club);
   }
   window.addEventListener("hashchange", route);
   route();
