@@ -1,1 +1,98 @@
-[]
+[
+ {
+  "id": 392703289,
+  "startTime": "2026-11-21T19:34:24Z",
+  "date": "2026-11-21",
+  "course": "McCleery Golf Course",
+  "strokes": 98,
+  "par": 71,
+  "toPar": 27,
+  "holesCompleted": 18,
+  "putts": 39,
+  "shots": 48
+ },
+ {
+  "id": 391485342,
+  "startTime": "2026-11-09T16:02:07Z",
+  "date": "2026-11-09",
+  "course": "Country Meadows Golf Course",
+  "strokes": 74,
+  "par": 58,
+  "toPar": 16,
+  "holesCompleted": 18,
+  "putts": 39,
+  "shots": 30
+ },
+ {
+  "id": 390600874,
+  "startTime": "2026-11-01T17:14:36Z",
+  "date": "2026-11-01",
+  "course": "Swaneset Bay Resort Country Club ~ Links",
+  "strokes": 101,
+  "par": 72,
+  "toPar": 29,
+  "holesCompleted": 18,
+  "putts": 41,
+  "shots": 54
+ },
+ {
+  "id": 388005334,
+  "startTime": "2026-10-12T17:44:12Z",
+  "date": "2026-10-12",
+  "course": "Furry Creek Golf & Country Club",
+  "strokes": 97,
+  "par": 72,
+  "toPar": 25,
+  "holesCompleted": 18,
+  "putts": 43,
+  "shots": 32
+ },
+ {
+  "id": 387684448,
+  "startTime": "2026-10-10T19:42:28Z",
+  "date": "2026-10-10",
+  "course": "Kings Links by the Sea",
+  "strokes": 104,
+  "par": 72,
+  "toPar": 32,
+  "holesCompleted": 18,
+  "putts": 42,
+  "shots": 48
+ },
+ {
+  "id": 386888035,
+  "startTime": "2026-10-04T22:06:57Z",
+  "date": "2026-10-04",
+  "course": "The Redwoods Golf Course",
+  "strokes": 94,
+  "par": 71,
+  "toPar": 23,
+  "holesCompleted": 18,
+  "putts": 38,
+  "shots": 49
+ },
+ {
+  "id": 386486670,
+  "startTime": "2026-10-02T22:54:47Z",
+  "date": "2026-10-02",
+  "course": "Langara Golf Course",
+  "strokes": 85,
+  "par": 58,
+  "toPar": 27,
+  "holesCompleted": 15,
+  "putts": 36,
+  "shots": 44
+ },
+ {
+  "id": 386213569,
+  "startTime": "2026-09-30T22:58:44Z",
+  "date": "2026-09-30",
+  "course": "Mayfair Lakes Golf & Country Club",
+  "strokes": 79,
+  "par": 55,
+  "toPar": 24,
+  "holesCompleted": 14,
+  "putts": 32,
+  "shots": 37
+ }
+]
