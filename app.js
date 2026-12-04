@@ -88,7 +88,7 @@
     }
     $("rounds").innerHTML = rows.map((r) => {
       const d = r.date ? new Date(r.date + "T12:00:00") : null;
-      const date = d ? `${r.date.replace(/-/g, ".")} · ${d.toLocaleDateString(undefined, { weekday: "short" })}` : "";
+      const date = d ? d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : "";
       const meta = [
         r.holesCompleted ? `${r.holesCompleted} holes` : "",
         r.putts ? `${r.putts} putts` : "",
@@ -96,7 +96,7 @@
       ].filter(Boolean).join(" · ");
       return `<a class="round-card" href="#/r/${encodeURIComponent(r.id)}">
         <div class="hole3d" data-round="${esc(r.id)}">
-          <span class="h3d-label"></span><span class="h3d-status">Scanning terrain</span>
+          <span class="h3d-label"></span><span class="h3d-status">Loading preview…</span>
         </div>
         <div class="card-body">
           <div class="card-date">${esc(date)}</div>
@@ -126,7 +126,7 @@
       cell("Shots mapped", shots, "GPS-tracked"),
     ].join("") : "";
     const last = rs[0];
-    $("sys").innerHTML = last ? `<i></i> Last round · ${esc(last.date || "")}` : "";
+    $("sys").textContent = last ? `Last round ${last.date || ""}` : "";
   }
   $("search").addEventListener("input", () => roundsIndex && renderList());
 

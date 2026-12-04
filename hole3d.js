@@ -16,7 +16,8 @@ const CLUB_COLORS = [
   [/driver|^dr$|^1w$/i, 0xff5d73], [/wood|^\dw$/i, 0xffa24d], [/hybrid|rescue|^\dh$/i, 0xffe066],
   [/iron|^\di$/i, 0x4dc9ff], [/wedge|^(pw|gw|aw|sw|lw)$/i, 0xc58cff], [/putt/i, 0xffffff],
 ];
-const NEON = 0x3cffd0;
+const RIM = 0x2f3b45;      // thin dark outline around the slab
+const ACCENT = 0x1f7a4d;   // golf green, matches the site accent
 
 // ---------- geo helpers ----------
 const R = 6378137;
@@ -192,15 +193,16 @@ async function buildHole(hole) {
   }
   const wallGeo = new THREE.BufferGeometry();
   wallGeo.setAttribute("position", new THREE.Float32BufferAttribute(wall, 3));
-  group.add(new THREE.Mesh(wallGeo, new THREE.MeshBasicMaterial({ color: 0x07140f, side: THREE.DoubleSide })));
+  wallGeo.computeVertexNormals();
+  group.add(new THREE.Mesh(wallGeo, new THREE.MeshLambertMaterial({ color: 0x8b7a63, side: THREE.DoubleSide })));
   const rimGeo = new THREE.BufferGeometry();
   rimGeo.setAttribute("position", new THREE.Float32BufferAttribute(rim, 3));
-  group.add(new THREE.LineLoop(rimGeo, new THREE.LineBasicMaterial({ color: NEON, transparent: true, opacity: 0.9 })));
+  group.add(new THREE.LineLoop(rimGeo, new THREE.LineBasicMaterial({ color: RIM, transparent: true, opacity: 0.35 })));
   const bx0 = -1, bx1 = 1, bz0 = Z(half), bz1 = Z(-half);
   const baseLine = new THREE.BufferGeometry().setFromPoints([
     new THREE.Vector3(bx0, base, bz0), new THREE.Vector3(bx1, base, bz0),
     new THREE.Vector3(bx1, base, bz1), new THREE.Vector3(bx0, base, bz1)]);
-  group.add(new THREE.LineLoop(baseLine, new THREE.LineBasicMaterial({ color: NEON, transparent: true, opacity: 0.35 })));
+  group.add(new THREE.LineLoop(baseLine, new THREE.LineBasicMaterial({ color: RIM, transparent: true, opacity: 0.25 })));
 
   // Shots as glowing arcs.
   const ground = (p) => { const [u, v] = toUV(p); return new THREE.Vector3(X(u), Y(elev(p)) + 0.006, Z(v)); };
@@ -217,10 +219,8 @@ async function buildHole(hole) {
     }
     const color = (CLUB_COLORS.find(([re]) => re.test(s.club || "")) || [0, putt ? 0xffffff : 0xb8c4c0])[1];
     const curve = new THREE.CatmullRomCurve3(curvePts);
-    group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.007, 6, false),
+    group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.008, 6, false),
       new THREE.MeshBasicMaterial({ color })));
-    group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.02, 6, false),
-      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.18, depthWrite: false, blending: THREE.AdditiveBlending })));
     const dot = new THREE.Mesh(new THREE.SphereGeometry(0.014, 12, 8), new THREE.MeshBasicMaterial({ color }));
     dot.position.copy(b);
     group.add(dot);
@@ -231,10 +231,10 @@ async function buildHole(hole) {
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.2, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
   pole.position.set(pinPos.x, pinPos.y + 0.1, pinPos.z);
   const flagShape = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(0.075, -0.022), new THREE.Vector2(0, -0.045)]);
-  const flag = new THREE.Mesh(new THREE.ShapeGeometry(flagShape), new THREE.MeshBasicMaterial({ color: 0xff3d6e, side: THREE.DoubleSide }));
+  const flag = new THREE.Mesh(new THREE.ShapeGeometry(flagShape), new THREE.MeshBasicMaterial({ color: 0xd62f3a, side: THREE.DoubleSide }));
   flag.position.set(pinPos.x, pinPos.y + 0.2, pinPos.z);
   const glow = new THREE.Mesh(new THREE.RingGeometry(0.02, 0.045, 24),
-    new THREE.MeshBasicMaterial({ color: NEON, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }));
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
   glow.rotation.x = -Math.PI / 2;
   glow.position.set(pinPos.x, pinPos.y + 0.004, pinPos.z);
   group.add(pole, flag, glow);
@@ -267,15 +267,11 @@ function resize() {
 
 function makeScene() {
   const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xdffcff, 0x0a1a14, 1.6));
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f7a, 1.7));
   const sun = new THREE.DirectionalLight(0xffffff, 1.4);
   sun.position.set(1.5, 3, 1);
   scene.add(sun);
-  const grid = new THREE.GridHelper(6, 30, NEON, NEON);
-  grid.material.transparent = true;
-  grid.material.opacity = 0.12;
-  grid.position.y = -0.42;
-  scene.add(grid);
+  const grid = null;
   const camera = new THREE.PerspectiveCamera(32, 1.6, 0.05, 50);
   camera.position.set(0, 1.25, 2.55);
   camera.lookAt(0, -0.05, 0);
@@ -296,10 +292,8 @@ function loop(now) {
     if (!it.model || !el.isConnected) continue;
     const r = el.getBoundingClientRect();
     if (r.bottom < 0 || r.top > H || r.width < 2) continue;
-    it.spin += dt * (it.hover ? 0.9 : 0.28);
+    it.spin += dt * (it.hover ? 0.6 : 0.18);
     it.model.group.rotation.y = it.spin;
-    it.model.glow.material.opacity = 0.45 + 0.35 * Math.sin(now / 400);
-    it.grid.position.z = ((now / 4000) % 0.2);
     it.camera.aspect = r.width / r.height;
     it.camera.updateProjectionMatrix();
     renderer.setViewport(r.left, H - r.bottom, r.width, r.height);

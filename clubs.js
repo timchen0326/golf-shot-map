@@ -10,13 +10,14 @@
   const YD = 1.0936133;
   const UNTAGGED = "Untagged";
   const NOT_FULL = new Set(["CHIP", "RECOVERY", "PUTT"]);
-  // Lie outcome categories, fixed order + validated dark palette (see dataviz check).
+  // Lie outcome categories, fixed order, validated light palette (labels/legend carry
+  // identity too, since four hues sit under 3:1 contrast on white).
   const LIES = [
-    { key: "Fairway", color: "#338ced" },
-    { key: "Rough", color: "#e76624" },
-    { key: "Green", color: "#00a888" },
-    { key: "Bunker", color: "#d28e05" },
-    { key: "Other", color: "#e24d8b" },
+    { key: "Fairway", color: "#257de0" },
+    { key: "Rough", color: "#f47230" },
+    { key: "Green", color: "#00b894" },
+    { key: "Bunker", color: "#f2a600" },
+    { key: "Other", color: "#ee7fac" },
   ];
   const lieKey = (p) => {
     const l = p && p.lie;
@@ -190,8 +191,8 @@
       g += `<circle class="ring" cx="${c}" cy="${c}" r="${v * S}"/><text class="axis" x="${c + v * S * 0.707 + 3}" y="${c - v * S * 0.707 - 3}">${v}</text>`;
     });
     g += `<line class="grid" x1="${c}" x2="${c}" y1="8" y2="${H - 8}"/><line class="grid" x1="8" x2="${size - 8}" y1="${c}" y2="${c}"/>`;
-    g += `<text class="axis" x="${c}" y="14" text-anchor="middle">LONG</text><text class="axis" x="${c}" y="${H - 4}" text-anchor="middle">SHORT</text>`;
-    g += `<text class="axis" x="10" y="${c - 6}">LEFT</text><text class="axis" x="${size - 10}" y="${c - 6}" text-anchor="end">RIGHT</text>`;
+    g += `<text class="axis" x="${c}" y="14" text-anchor="middle">Long</text><text class="axis" x="${c}" y="${H - 4}" text-anchor="middle">Short</text>`;
+    g += `<text class="axis" x="10" y="${c - 6}">Left</text><text class="axis" x="${size - 10}" y="${c - 6}" text-anchor="end">Right</text>`;
     pts.forEach((p) => {
       const tipHtml = `<b>${esc(p.s.date)} · ${esc(p.s.course)} · hole ${p.s.hole}</b><br>${r1(p.target)} yds out → ${Math.abs(Math.round(p.y))} ${p.y < 0 ? "short" : "long"}, ${Math.abs(Math.round(p.x))} ${p.x < 0 ? "left" : "right"}<br>finished: ${esc(lieKey(p.s.end))}`;
       g += `<a href="#/r/${encodeURIComponent(p.s.round)}/${p.s.hole}" data-tip="${esc(tipHtml)}"><circle class="hit" cx="${c + p.x * S}" cy="${c - p.y * S}" r="12"/>`;
