@@ -1,8 +1,8 @@
 name: Fetch rounds and deploy
 
 on:
-  schedule:
-    - cron: "17 7 * * *"          # daily, ~11pm Pacific
+  repository_dispatch:
+    types: [strava_new_activity]  # sent by the Strava webhook relay (garmin-apps/BasketballFix/relay)
   workflow_dispatch:              # Actions tab > Run workflow
     inputs:
       full:
@@ -26,6 +26,8 @@ jobs:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
 
@@ -40,6 +42,12 @@ jobs:
         working-directory: fetch
         run: python -m unittest -q
 
+      # Strava hears about an activity right after Garmin Connect does; give the
+      # golf scorecard and shots a moment to finish syncing.
+      - name: Wait for Garmin Golf sync
+        if: github.event_name == 'repository_dispatch'
+        run: sleep 90
+
       - name: Pull rounds from Garmin
         working-directory: fetch
         env:
@@ -49,11 +57,14 @@ jobs:
         run: python fetch_rounds.py
 
       - name: Commit new data
+        id: commit
         run: |
           git add data
           if git diff --cached --quiet; then
-            echo "No new rounds."
+            echo "No new or changed rounds (not a golf activity?) - nothing to deploy."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
           else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git commit -m "Update golf rounds"
@@ -62,7 +73,11 @@ jobs:
 
   deploy:
     needs: fetch
-    if: always() && (needs.fetch.result == 'success' || needs.fetch.result == 'skipped')
+    # Deploy on code pushes, manual runs, and dispatches that brought a new round.
+    if: >-
+      always() && (needs.fetch.result == 'skipped' ||
+      (needs.fetch.result == 'success' &&
+       (needs.fetch.outputs.changed == 'true' || github.event_name == 'workflow_dispatch')))
     runs-on: ubuntu-latest
     environment:
       name: github-pages

@@ -13,8 +13,15 @@ Every golf round I play on my Garmin, hole by hole, with every shot drawn on a s
 ## How it works
 
 ```
-Garmin Connect ──(GitHub Action, daily)──> fetch/fetch_rounds.py ──> data/*.json ──> GitHub Pages
+watch ─> Garmin Connect ─> Strava ──webhook──> relay (Cloudflare Worker, garmin-apps/BasketballFix/relay)
+                                                  │ repository_dispatch
+                                                  ▼
+                          GitHub Action: fetch/fetch_rounds.py ─> data/*.json ─> GitHub Pages
 ```
+
+The site updates only when you finish a round. Every new Strava activity pings this repo, and
+the Action checks Garmin for a new scorecard. If there isn't one (say it was a run), it stops
+without committing or deploying.
 
 `fetch/fetch_rounds.py` logs in with saved Garmin tokens through the
 [`garminconnect`](https://github.com/cyberjunky/python-garminconnect) library and calls Garmin
@@ -30,6 +37,19 @@ the Garmin Golf app after a round get picked up).
 > locally with `SAVE_RAW=1` and compare `raw/*.json` with `fetch/normalize.py`.
 
 ## Setup
+
+**Quick way:** run the one-time setup script in Terminal. It does the Garmin login, sets the
+secret, updates and redeploys the Strava relay, and starts the first import:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/timchen0326/golf-shot-map/main/setup/setup.sh)
+```
+
+Then give the relay's fine-grained GitHub token access to this repo too: GitHub → Settings →
+Developer settings → Fine-grained tokens → (the relay token) → Repository access → add
+`golf-shot-map`, with Contents: read and write.
+
+The manual steps below do the same thing.
 
 ### 1. Garmin tokens secret
 
@@ -54,9 +74,17 @@ Then run the `gh secret set` line again.
 
 Repo **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 
-### 3. First run
+### 3. Strava relay
 
-**Actions → Fetch rounds and deploy → Run workflow.** After that it runs daily on its own.
+The relay in `garmin-apps/BasketballFix/relay` sends each new Strava activity to GitHub. Apply
+`setup/relay-forward-golf.patch` to it, then set
+`GITHUB_REPOS=timchen0326/garmin-apps,timchen0326/golf-shot-map` with
+`npx wrangler secret put GITHUB_REPOS` and run `npx wrangler deploy`. The relay's GitHub token
+needs Contents: read and write on this repo.
+
+### 4. First run
+
+**Actions → Fetch rounds and deploy → Run workflow.** After that it runs whenever a new activity reaches Strava.
 To re-download every round (for example after changing `normalize.py`), tick
 **Re-download every round**.
 
