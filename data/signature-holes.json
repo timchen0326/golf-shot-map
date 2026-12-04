@@ -1,0 +1,5 @@
+{
+  "_comment": "Signature hole per course for the 3D previews. Course name as Garmin spells it (a unique part of it is enough). Courses not listed fall back to their longest hole.",
+  "Furry Creek": 14,
+  "Redwoods": 10
+}

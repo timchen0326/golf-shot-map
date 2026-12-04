@@ -9,11 +9,11 @@
 
   // ---------- clubs ----------
   const CLUB_GROUPS = [
-    { key: "Driver", re: /driver|^dr$|^1w$/i, color: "#ff5d5d" },
-    { key: "Woods", re: /wood|^\dw$/i, color: "#ff9f43" },
-    { key: "Hybrids", re: /hybrid|rescue|^\dh$/i, color: "#ffd84d" },
-    { key: "Irons", re: /iron|^\di$/i, color: "#4da3ff" },
-    { key: "Wedges", re: /wedge|^(pw|gw|aw|sw|lw)$|^\d\d°?$/i, color: "#c084fc" },
+    { key: "Driver", re: /driver|^dr$|^1w$/i, color: "#ff5d73" },
+    { key: "Woods", re: /wood|^\dw$/i, color: "#ffa24d" },
+    { key: "Hybrids", re: /hybrid|rescue|^\dh$/i, color: "#ffe066" },
+    { key: "Irons", re: /iron|^\di$/i, color: "#4dc9ff" },
+    { key: "Wedges", re: /wedge|^(pw|gw|aw|sw|lw)$|^\d\d°?$/i, color: "#c58cff" },
     { key: "Putter", re: /putt/i, color: "#ffffff" },
   ];
   const UNKNOWN = { key: "Other / untagged", color: "#9aa5a0" };
@@ -68,6 +68,7 @@
     } catch {
       roundsIndex = [];
     }
+    renderStats();
     renderList();
   }
 
@@ -85,18 +86,46 @@
       return;
     }
     $("rounds").innerHTML = rows.map((r) => {
-      const d = fmtDate(r.date);
+      const d = r.date ? new Date(r.date + "T12:00:00") : null;
+      const date = d ? `${r.date.replace(/-/g, ".")} · ${d.toLocaleDateString(undefined, { weekday: "short" })}` : "";
       const meta = [
         r.holesCompleted ? `${r.holesCompleted} holes` : "",
         r.putts ? `${r.putts} putts` : "",
-        r.shots ? `${r.shots} shots mapped` : "no GPS shots",
+        r.shots ? `${r.shots} shots` : "no GPS shots",
       ].filter(Boolean).join(" · ");
       return `<a class="round-card" href="#/r/${encodeURIComponent(r.id)}">
-        <div class="round-date"><b>${esc(d.day)}</b>${esc(d.rest)}</div>
-        <div><div class="round-course">${esc(r.course)}</div><div class="round-meta">${esc(meta)}</div></div>
-        <div class="round-score"><b>${esc(r.strokes ?? "–")}</b><span>${esc(toPar(r.toPar))}</span></div>
+        <div class="hole3d" data-round="${esc(r.id)}">
+          <span class="h3d-label"></span><span class="h3d-status">Scanning terrain</span>
+        </div>
+        <div class="card-body">
+          <div class="card-date">${esc(date)}</div>
+          <div class="card-course">${esc(r.course)}</div>
+          <div class="card-meta">${esc(meta)}</div>
+          <div class="card-score"><b>${esc(r.strokes ?? "–")}</b><span>${esc(toPar(r.toPar))}</span></div>
+        </div>
       </a>`;
     }).join("");
+    if (window.Hole3D) window.Hole3D.scan();
+  }
+
+  function renderStats() {
+    const rs = roundsIndex || [];
+    const full = rs.filter((r) => r.holesCompleted >= 18 && r.strokes);
+    // Best = lowest score against par, so a par-58 executive course doesn't win on raw strokes.
+    const best = full.filter((r) => r.toPar != null).reduce((a, r) => (!a || r.toPar < a.toPar ? r : a), null);
+    const avg = (arr, k) => arr.length ? arr.reduce((t, r) => t + (r[k] || 0), 0) / arr.length : null;
+    const courses = new Set(rs.map((r) => r.course)).size;
+    const shots = rs.reduce((t, r) => t + (r.shots || 0), 0);
+    const cell = (label, value, sub) =>
+      `<div class="stat"><small>${label}</small><b>${esc(value)}</b><span>${esc(sub)}</span></div>`;
+    $("stats").innerHTML = rs.length ? [
+      cell("Rounds", rs.length, `${courses} course${courses === 1 ? "" : "s"}`),
+      cell("Best vs par", best ? toPar(best.toPar) : "–", best ? `${best.strokes} · ${best.course.split(/ golf| ~/i)[0]}` : ""),
+      cell("Avg score", full.length ? Math.round(avg(full, "strokes")) : "–", full.length ? `avg ${(avg(full, "putts")).toFixed(1)} putts` : ""),
+      cell("Shots mapped", shots, "GPS-tracked"),
+    ].join("") : "";
+    const last = rs[0];
+    $("sys").innerHTML = last ? `<i></i> Last round · ${esc(last.date || "")}` : "";
   }
   $("search").addEventListener("input", () => roundsIndex && renderList());
 

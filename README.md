@@ -4,7 +4,10 @@ Every golf round I play on my Garmin, hole by hole, with every shot drawn on a s
 
 **Live site:** https://timchen0326.github.io/golf-shot-map/
 
-- **Rounds list:** date, course, score, putts. Filter by course or date.
+- **Rounds list:** each card shows a spinning 3D model of that course's signature hole: real
+  elevation ([AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), exaggerated on flat
+  courses) with Esri satellite imagery on top, plus your shots from that round as glowing arcs.
+  Stats along the top. Filter by course or date.
 - **Round view:** an 18-hole scorecard (birdies in red, bogeys in blue). Pick a hole to see each shot
   as a numbered line from where you hit it to where it landed, colored by club, with the pin.
   Hover or click a shot in the list to highlight it. Use ← → to change holes.
@@ -105,6 +108,16 @@ Want to see the site without Garmin data? Generate demo rounds:
 | `REFETCH_DAYS` | `3` | Re-download rounds this recent (can also be a repo **variable**) |
 | `FULL` | unset | `1` re-downloads everything |
 | `SAVE_RAW` | unset | `1` also writes Garmin's raw JSON to `raw/` (gitignored) |
+
+## Signature holes
+
+Set the hole each course's 3D preview uses in `data/signature-holes.json`. Use the course name as
+Garmin spells it (a unique part of it is enough). Courses not listed fall back to their longest hole,
+and the card's label says which it is ("Signature" or "Longest").
+
+```json
+{ "Furry Creek": 14, "Redwoods": 10, "Mayfair Lakes": 18 }
+```
 
 ## Notes
 
