@@ -81,7 +81,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -93,10 +93,22 @@ jobs:
           cp *.html *.js *.css _site/
           mkdir -p data/rounds && [ -f data/rounds.json ] || echo "[]" > data/rounds.json
           cp -r data _site/
+          # Version the asset links so browsers never mix a new page with cached old JS/CSS.
+          v="${GITHUB_SHA::8}"
+          sed -i -E "s/(app|clubs|hole3d)\.js\"/\1.js?v=$v\"/g; s/style\.css\"/style.css?v=$v\"/" _site/index.html
+          grep -E 'js\?v=|css\?v=' _site/index.html
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+      # Pages sometimes answers "Deployment failed, try again later": retry once.
       - id: deployment
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: Retry deploy
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 45
+      - id: deployment_retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
