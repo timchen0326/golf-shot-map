@@ -10,7 +10,7 @@
 #    new Strava activity also pings golf-shot-map, and redeploys it.
 # 4. Runs the golf-shot-map workflow once to import every round.
 #
-# Needs: python3, gh (logged in), node/npx (wrangler logged in to Cloudflare).
+# Needs: gh (logged in), node/npx (wrangler logged in to Cloudflare). Installs uv if missing.
 set -euo pipefail
 
 GOLF_REPO="timchen0326/golf-shot-map"
@@ -20,21 +20,34 @@ PATCH_URL="https://raw.githubusercontent.com/$GOLF_REPO/main/setup/relay-forward
 say() { printf '\n\033[1;32m==> %s\033[0m\n' "$*"; }
 die() { printf '\n\033[1;31mxx %s\033[0m\n' "$*"; exit 1; }
 
-command -v python3 >/dev/null || die "python3 not found"
 command -v gh >/dev/null || die "gh not found: brew install gh && gh auth login"
 command -v npx >/dev/null || die "npx not found: install Node.js (brew install node)"
 gh auth status >/dev/null 2>&1 || die "gh isn't logged in: run gh auth login"
 
 say "1/4 Garmin login"
-python3 -c "import garminconnect" 2>/dev/null || python3 -m pip install --user -q garminconnect curl_cffi \
-  || python3 -m pip install --user -q --break-system-packages garminconnect curl_cffi
-python3 - <<'PY'
+# garminconnect needs Python 3.12+, newer than macOS's built-in python3, so run
+# the login with uv in its own throwaway Python (nothing system-wide changes).
+if ! command -v uv >/dev/null; then
+  if command -v brew >/dev/null; then
+    echo "Installing uv (Python runner) with Homebrew..."
+    brew install -q uv
+  else
+    echo "Installing uv (Python runner) from astral.sh..."
+    curl -LsSf https://astral.sh/uv/install.sh | sh
+    export PATH="$HOME/.local/bin:$PATH"
+  fi
+fi
+LOGIN_PY="$(mktemp -t garmin_login).py"
+cat > "$LOGIN_PY" <<'PY'
 import getpass
 from garminconnect import Garmin
 Garmin(input("Garmin email: "), getpass.getpass("Garmin password: "),
        prompt_mfa=lambda: input("MFA code: ")).login("~/.garminconnect")
 print("Saved tokens to ~/.garminconnect")
 PY
+# </dev/tty so the prompts read your keyboard even when this script is piped in.
+uv run -q --python 3.12 --with "garminconnect>=0.3.21" --with curl_cffi python "$LOGIN_PY" < /dev/tty
+rm -f "$LOGIN_PY"
 TOKENS="$HOME/.garminconnect/garmin_tokens.json"
 [ -s "$TOKENS" ] || die "Login finished but $TOKENS is missing"
 
